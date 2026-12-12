@@ -2,6 +2,7 @@ package spring_ai_enterprise.Controller;
 import jakarta.validation.Valid;
 
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import spring_ai_enterprise.Config.SupportClassification;
@@ -39,5 +40,22 @@ public class AIController {
             @RequestParam AIRequest message) {
 
         return aiService.generateStream(message.message());
+    }
+
+
+    @PostMapping("/session/{sessionId}")
+    public ResponseEntity<String> chat(
+            @PathVariable String sessionId,
+            @RequestBody ChatRequest request) {
+
+        String response = aiService.chat(
+                sessionId,
+                request.message()
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    public record ChatRequest(String message) {
     }
 }
