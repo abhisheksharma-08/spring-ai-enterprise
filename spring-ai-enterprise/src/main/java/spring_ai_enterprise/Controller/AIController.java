@@ -5,10 +5,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
-import spring_ai_enterprise.Config.SupportClassification;
 import spring_ai_enterprise.Services.AIService;
-import spring_ai_enterprise.dto.AIRequest;
-import spring_ai_enterprise.dto.AIResponse;
+import spring_ai_enterprise.DTO.AIRequest;
+import spring_ai_enterprise.DTO.AIResponse;
 
 @RestController
 @RequestMapping("/api/v1/ai")
