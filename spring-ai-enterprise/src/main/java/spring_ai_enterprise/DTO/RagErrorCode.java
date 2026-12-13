@@ -1,0 +1,13 @@
+
+package spring_ai_enterprise.DTO;
+
+public enum RagErrorCode {
+
+    RETRIEVAL_UNAVAILABLE,
+    NO_RELEVANT_DOCUMENTS,
+    RERANKING_FAILED,
+    GENERATION_FAILED,
+    GROUNDING_FAILED,
+    INVALID_CITATION,
+    CONTEXT_BUILD_FAILED
+}

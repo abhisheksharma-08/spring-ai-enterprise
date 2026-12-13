@@ -5,6 +5,8 @@ import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.EmbeddedDocument;
+import spring_ai_enterprise.DTO.DocumentIngestionRequest;
+
 import java.util.UUID;
 import java.util.List;
 import java.util.Map;
@@ -107,4 +109,78 @@ public class DocumentIngestionService {
         // Delete document from Qdrant
         vectorStore.delete(List.of(documentId));
     }
+
+    public List<String> ingestBulkDocuments(
+            List<DocumentIngestionRequest> requests) {
+
+        if (requests == null || requests.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Document list cannot be empty");
+        }
+
+        List<EmbeddedDocument> embeddedDocuments =
+                new java.util.ArrayList<>();
+
+        List<String> documentIds =
+                new java.util.ArrayList<>();
+
+        for (DocumentIngestionRequest request : requests) {
+
+            if (request.content() == null ||
+                    request.content().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Content cannot be empty");
+            }
+
+            if (request.tenantId() == null ||
+                    request.tenantId().isBlank()) {
+                throw new IllegalArgumentException(
+                        "Tenant ID cannot be empty");
+            }
+
+            if (request.externalDocumentId() == null ||
+                    request.externalDocumentId().isBlank()) {
+                throw new IllegalArgumentException(
+                        "External document ID cannot be empty");
+            }
+
+            String actualSource =
+                    (request.source() == null ||
+                            request.source().isBlank())
+                            ? "manual" : request.source();
+
+            String documentId = UUID.nameUUIDFromBytes(
+                    ("bank-policy:" + request.tenantId() + ":" +
+                            request.externalDocumentId())
+                            .getBytes(StandardCharsets.UTF_8)
+            ).toString();
+
+            Map<String, Object> metadata = Map.of(
+                    "tenantId", request.tenantId(),
+                    "externalDocumentId", request.externalDocumentId(),
+                    "category", request.category(),
+                    "source", actualSource
+            );
+
+            Document document = new Document(
+                    documentId,
+                    request.content(),
+                    metadata
+            );
+
+            float[] embedding =
+                    embeddingModel.embed(request.content());
+
+            embeddedDocuments.add(
+                    new EmbeddedDocument(document, embedding));
+
+            documentIds.add(documentId);
+        }
+
+        vectorStore.upsert(embeddedDocuments);
+
+        return documentIds;
+    }
+
+
 }

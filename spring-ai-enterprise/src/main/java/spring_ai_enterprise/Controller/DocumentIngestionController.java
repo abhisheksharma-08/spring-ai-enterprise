@@ -108,4 +108,12 @@ public class DocumentIngestionController {
                 Map.of("message", "Document deleted successfully")
         );
     }
+
+    // New bulk-document endpoint
+    @PostMapping("/ingest/bulk")
+    public List<String> ingestBulkDocuments(
+            @RequestBody List<DocumentIngestionRequest> requests) {
+
+        return ingestionService.ingestBulkDocuments(requests);
+    }
 }
