@@ -3,6 +3,7 @@ package spring_ai_enterprise.Services;
 
 
 
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -80,6 +81,7 @@ public class HybridSearchService {
                 .body(request)
                 .retrieve()
                 .body(JsonNode.class);
+
 
         // 7. Convert Qdrant response into our DTO
         JsonNode points = response.path("result").path("points");
