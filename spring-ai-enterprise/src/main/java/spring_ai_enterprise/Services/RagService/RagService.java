@@ -1,5 +1,5 @@
 
-package spring_ai_enterprise.Services;
+package spring_ai_enterprise.Services.RagService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,17 +8,24 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.stereotype.Service;
 
 import spring_ai_enterprise.DTO.*;
+import spring_ai_enterprise.DTO.RagDTO.RagCitation;
+import spring_ai_enterprise.DTO.RagDTO.RagErrorCode;
+import spring_ai_enterprise.DTO.RagDTO.RagRequest;
+import spring_ai_enterprise.DTO.RagDTO.RagResponse;
+import spring_ai_enterprise.Services.CitationValidationService;
+import spring_ai_enterprise.Services.ClaimGroundingService;
+import spring_ai_enterprise.Services.HybridSearchService;
+import spring_ai_enterprise.Services.RerankingService;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Service
 public class RagService {
 
     private final ChatClient chatClient;
     private final HybridSearchService hybridSearchService;
-    private final  RerankingService rerankingService;
+    private final RerankingService rerankingService;
     private final RagContextBuilder ragContextBuilder;
     private final CitationValidationService citationValidationService;
     private final ClaimGroundingService claimGroundingService;

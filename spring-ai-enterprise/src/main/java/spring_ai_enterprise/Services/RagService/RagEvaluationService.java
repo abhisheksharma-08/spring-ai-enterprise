@@ -1,11 +1,16 @@
 
-package spring_ai_enterprise.Services;
+package spring_ai_enterprise.Services.RagService;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.stereotype.Service;
-import spring_ai_enterprise.DTO.RagEvaluationRequest;
-import spring_ai_enterprise.DTO.RagEvaluationResult;
+import spring_ai_enterprise.DTO.RagDTO.RagEvaluationRequest;
+import spring_ai_enterprise.DTO.RagDTO.RagEvaluationResult;
+import java.util.ArrayList;
+import java.util.List;
+import spring_ai_enterprise.DTO.RagDTO.RagEvaluationBatchRequest;
+import spring_ai_enterprise.DTO.RagDTO.RagEvaluationBatchResult;
+
 
 @Service
 public class RagEvaluationService {
@@ -102,5 +107,57 @@ public class RagEvaluationService {
         }
 
         return result;
+    }
+
+    public RagEvaluationBatchResult evaluateBatch(
+            RagEvaluationBatchRequest request) {
+
+        if (request == null || request.cases() == null
+                || request.cases().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Evaluation cases cannot be empty");
+        }
+
+        if (request.cases().size() > 20) {
+            throw new IllegalArgumentException(
+                    "Maximum 20 evaluation cases are allowed");
+        }
+
+        List<RagEvaluationResult> results = new ArrayList<>();
+
+        int totalFaithfulness = 0;
+        int totalRelevance = 0;
+        int unsupportedCases = 0;
+
+        for (RagEvaluationRequest testCase : request.cases()) {
+
+            // Calls evaluate() in this same service
+            RagEvaluationResult result = evaluate(testCase);
+
+            results.add(result);
+
+            totalFaithfulness += result.faithfulnessScore();
+            totalRelevance += result.answerRelevanceScore();
+
+            if (result.hasUnsupportedClaims()) {
+                unsupportedCases++;
+            }
+        }
+
+        int totalCases = results.size();
+
+        double averageFaithfulness =
+                (double) totalFaithfulness / totalCases;
+
+        double averageRelevance =
+                (double) totalRelevance / totalCases;
+
+        return new RagEvaluationBatchResult(
+                totalCases,
+                averageFaithfulness,
+                averageRelevance,
+                unsupportedCases,
+                results
+        );
     }
 }

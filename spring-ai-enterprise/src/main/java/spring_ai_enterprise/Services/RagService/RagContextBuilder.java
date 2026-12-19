@@ -1,5 +1,5 @@
 
-package spring_ai_enterprise.Services;
+package spring_ai_enterprise.Services.RagService;
 
 import org.springframework.stereotype.Component;
 import spring_ai_enterprise.DTO.HybridSearchResponse;

@@ -4,7 +4,7 @@ package spring_ai_enterprise.Services;
 import org.springframework.stereotype.Service;
 
 import spring_ai_enterprise.DTO.HybridSearchResponse;
-import spring_ai_enterprise.DTO.RagCitation;
+import spring_ai_enterprise.DTO.RagDTO.RagCitation;
 
 import java.util.*;
 import java.util.regex.Matcher;

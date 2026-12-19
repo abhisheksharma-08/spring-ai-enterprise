@@ -1,5 +1,5 @@
 
-package spring_ai_enterprise.Services;
+package spring_ai_enterprise.Services.RagService;
 
 import org.springframework.stereotype.Service;
 
@@ -9,7 +9,6 @@ import spring_ai_enterprise.DTO.HybridSearchResponse;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 
 @Service

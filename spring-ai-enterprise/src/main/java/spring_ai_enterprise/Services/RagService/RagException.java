@@ -1,7 +1,7 @@
 
-package spring_ai_enterprise.Services;
+package spring_ai_enterprise.Services.RagService;
 
-import spring_ai_enterprise.DTO.RagErrorCode;
+import spring_ai_enterprise.DTO.RagDTO.RagErrorCode;
 
 public class RagException extends RuntimeException {
 

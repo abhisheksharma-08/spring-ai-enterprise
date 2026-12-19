@@ -1,4 +1,4 @@
-package spring_ai_enterprise.DTO;
+package spring_ai_enterprise.DTO.RagDTO;
 
 public record RagEvaluationResult(
 

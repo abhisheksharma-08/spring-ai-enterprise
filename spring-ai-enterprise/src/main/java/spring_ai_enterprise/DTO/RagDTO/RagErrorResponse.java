@@ -1,5 +1,5 @@
 
-package spring_ai_enterprise.DTO;
+package spring_ai_enterprise.DTO.RagDTO;
 
 import java.time.Instant;
 

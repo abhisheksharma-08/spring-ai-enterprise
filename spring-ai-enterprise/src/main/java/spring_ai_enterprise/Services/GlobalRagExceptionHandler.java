@@ -8,7 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import spring_ai_enterprise.DTO.RagErrorResponse;
+import spring_ai_enterprise.DTO.RagDTO.RagErrorResponse;
+import spring_ai_enterprise.Services.RagService.RagException;
 
 import java.time.Instant;
 

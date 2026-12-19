@@ -4,9 +4,9 @@ package spring_ai_enterprise.Controller;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
-import spring_ai_enterprise.DTO.RagRequest;
-import spring_ai_enterprise.DTO.RagResponse;
-import spring_ai_enterprise.Services.RagService;
+import spring_ai_enterprise.DTO.RagDTO.RagRequest;
+import spring_ai_enterprise.DTO.RagDTO.RagResponse;
+import spring_ai_enterprise.Services.RagService.RagService;
 
 @RestController
 @RequestMapping("/api/rag")
