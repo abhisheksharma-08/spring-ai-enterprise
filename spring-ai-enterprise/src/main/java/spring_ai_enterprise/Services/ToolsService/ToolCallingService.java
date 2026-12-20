@@ -1,5 +1,8 @@
 package spring_ai_enterprise.Services.ToolsService;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -29,12 +32,17 @@ public class ToolCallingService {
     private final TransactionTools transactionTools;
     private final ConversationService conversationService;
     private final DynamicToolSelector dynamicToolSelector;
+    private final MeterRegistry meterRegistry;
+    private final Counter totalRequests;
+    private final Counter successfulRequests;
+    private final Counter failedRequests;
+    private final Timer requestTimer;
 
     public ToolCallingService(
             ChatClient chatClient,
             RefundTools refundTools,
             AccountTools accountTools,
-            TransactionTools transactionTools, ConversationService conversationService, DynamicToolSelector dynamicToolSelector) {
+            TransactionTools transactionTools, ConversationService conversationService, DynamicToolSelector dynamicToolSelector, MeterRegistry meterRegistry) {
 
         this.chatClient = chatClient;
 
@@ -43,6 +51,22 @@ public class ToolCallingService {
         this.transactionTools = transactionTools;
         this.conversationService = conversationService;
         this.dynamicToolSelector = dynamicToolSelector;
+        this.meterRegistry = meterRegistry;
+        this.totalRequests = Counter.builder("ai.requests.total")
+                .description("Total AI requests")
+                .register(meterRegistry);
+
+        this.successfulRequests = Counter.builder("ai.requests.success")
+                .description("Successful AI requests")
+                .register(meterRegistry);
+
+        this.failedRequests = Counter.builder("ai.requests.failed")
+                .description("Failed AI requests")
+                .register(meterRegistry);
+
+        this.requestTimer = Timer.builder("ai.requests.duration")
+                .description("AI request execution duration")
+                .register(meterRegistry);
     }
 
 
@@ -92,6 +116,8 @@ public class ToolCallingService {
         log.info("Number of tools groups registered: {}",
                 selectedToolObjects.size());
         long startTime = System.nanoTime();
+        totalRequests.increment();
+        Timer.Sample sample = Timer.start(meterRegistry);
         String response;
 
         try {
@@ -143,6 +169,7 @@ public class ToolCallingService {
 
                  .call()
                  .content();
+            successfulRequests.increment();
 
             log.info(
                     "AI request completed successfully. User={}, Conversation={}, ToolGroups={}",
@@ -152,7 +179,7 @@ public class ToolCallingService {
             );
 
         } catch (RuntimeException ex) {
-
+            failedRequests.increment();
             log.error(
                     "AI request failed. User={}, Conversation={}, Error={}",
                     userId,
@@ -164,6 +191,7 @@ public class ToolCallingService {
             throw ex;
 
         } finally {
+            sample.stop(requestTimer);
 
             long durationMs =
                     (System.nanoTime() - startTime) / 1_000_000;
