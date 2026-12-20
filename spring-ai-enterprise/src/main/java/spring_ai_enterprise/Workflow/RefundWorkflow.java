@@ -44,6 +44,7 @@ public class RefundWorkflow {
 
     public void setAccountId(String accountId) {
         this.accountId = accountId;
+        this.accountValidated = false;
     }
 
     public String getTransactionId() {
@@ -64,6 +65,16 @@ public class RefundWorkflow {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    private boolean accountValidated = false;
+
+    public boolean isAccountValidated() {
+        return accountValidated;
+    }
+
+    public void markAccountValidated() {
+        this.accountValidated = true;
     }
 
 

@@ -1,7 +1,10 @@
 package spring_ai_enterprise.Controller;
 
 import jakarta.validation.Valid;
-
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import spring_ai_enterprise.Workflow.RefundWorkflow;
+import spring_ai_enterprise.Workflow.RefundWorkflowService;
 import org.springframework.boot.data.autoconfigure.web.DataWebProperties;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
@@ -27,11 +30,13 @@ public class ConversationController {
 
     private final ConversationService conversationService;
     private final ConversationHistoryService conversationHistoryService;
+    private final RefundWorkflowService refundWorkflowService;
 
     public ConversationController(
-            ConversationService conversationService, ConversationHistoryService conversationHistoryService) {
+            ConversationService conversationService, ConversationHistoryService conversationHistoryService, RefundWorkflowService refundWorkflowService) {
         this.conversationService = conversationService;
         this.conversationHistoryService = conversationHistoryService;
+        this.refundWorkflowService = refundWorkflowService;
     }
 
     // Create a new conversation
@@ -108,6 +113,58 @@ public class ConversationController {
                         .map(this::toResponse);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{conversationId}/refund-workflows")
+    public ResponseEntity<RefundWorkflow> startRefundWorkflow(
+            @PathVariable String conversationId,
+            @RequestParam String accountId) {
+
+        // Verify conversation ownership
+        conversationService.getMyConversation(conversationId);
+
+        // Get authenticated user from JWT
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        String userId = authentication.getName();
+
+        // Start workflow
+        RefundWorkflow workflow =
+                refundWorkflowService.createAndStartRefundProcess(
+                        userId,
+                        conversationId,
+                        accountId
+                );
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(workflow);
+    }
+
+    @PostMapping("/{conversationId}/refund-workflows/{workflowId}/approval")
+    public ResponseEntity<RefundWorkflow> decideRefundApproval(
+            @PathVariable String conversationId,
+            @PathVariable String workflowId,
+            @RequestParam boolean approved) {
+
+        RefundWorkflow workflow =
+                refundWorkflowService.getWorkflow(workflowId);
+
+        if (!workflow.getConversationId().equals(conversationId)) {
+            throw new IllegalArgumentException(
+                    "Workflow does not belong to this conversation"
+            );
+        }
+
+        // Validates APPROVER role and updates approval state
+        refundWorkflowService.decideApproval(workflowId, approved);
+
+        // Automatically process only if approved
+        if (approved) {
+            refundWorkflowService.processApprovedRefund(workflowId);
+        }
+
+        return ResponseEntity.ok(workflow);
     }
 
 }

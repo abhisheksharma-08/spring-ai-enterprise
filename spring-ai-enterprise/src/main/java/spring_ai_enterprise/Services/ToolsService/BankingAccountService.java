@@ -24,11 +24,24 @@ public class BankingAccountService {
     public ExternalAccountResponse fetchAccountFromBank(String accountId)
             throws IOException {
 
-        log.info("Calling external banking service");
+        log.info("Calling external banking service for account: {}", accountId);
 
-        // Simulating a temporary external service failure
-        throw new IOException(
-                "Banking service temporarily unavailable"
+        if ("ACC101".equalsIgnoreCase(accountId)
+                || "ACC102".equalsIgnoreCase(accountId)) {
+
+            return new ExternalAccountResponse(
+                    accountId,
+                    "ACTIVE",
+                    "Account details retrieved successfully",
+                    false
+            );
+        }
+
+        return new ExternalAccountResponse(
+                accountId,
+                "ACCOUNT_NOT_FOUND",
+                "Account does not exist",
+                false
         );
     }
 
