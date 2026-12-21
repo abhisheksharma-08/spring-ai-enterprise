@@ -8,6 +8,9 @@ import spring_ai_enterprise.Workflow.RefundWorkflowService;
 import org.springframework.boot.data.autoconfigure.web.DataWebProperties;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
+import spring_ai_enterprise.DTO.UnifiedChatRequest;
+import spring_ai_enterprise.DTO.UnifiedChatResponse;
+import spring_ai_enterprise.Services.UnifiedChatService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -31,12 +34,14 @@ public class ConversationController {
     private final ConversationService conversationService;
     private final ConversationHistoryService conversationHistoryService;
     private final RefundWorkflowService refundWorkflowService;
+    private final UnifiedChatService unifiedChatService;
 
     public ConversationController(
-            ConversationService conversationService, ConversationHistoryService conversationHistoryService, RefundWorkflowService refundWorkflowService) {
+            ConversationService conversationService, ConversationHistoryService conversationHistoryService, RefundWorkflowService refundWorkflowService, UnifiedChatService unifiedChatService) {
         this.conversationService = conversationService;
         this.conversationHistoryService = conversationHistoryService;
         this.refundWorkflowService = refundWorkflowService;
+        this.unifiedChatService = unifiedChatService;
     }
 
     // Create a new conversation
@@ -165,6 +170,20 @@ public class ConversationController {
         }
 
         return ResponseEntity.ok(workflow);
+    }
+
+    @PostMapping("/{conversationId}/chat")
+    public ResponseEntity<UnifiedChatResponse> chat(
+            @PathVariable String conversationId,
+            @Valid @RequestBody UnifiedChatRequest request) {
+
+        UnifiedChatResponse response =
+                unifiedChatService.chat(
+                        conversationId,
+                        request.message()
+                );
+
+        return ResponseEntity.ok(response);
     }
 
 }
