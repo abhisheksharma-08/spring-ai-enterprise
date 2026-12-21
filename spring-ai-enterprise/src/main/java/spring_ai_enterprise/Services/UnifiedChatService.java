@@ -2,6 +2,11 @@ package spring_ai_enterprise.Services;
 import spring_ai_enterprise.DTO.MessageRoute;
 import org.springframework.stereotype.Service;
 import spring_ai_enterprise.DTO.UnifiedChatResponse;
+import spring_ai_enterprise.DTO.RagDTO.RagRequest;
+import spring_ai_enterprise.DTO.RagDTO.RagResponse;
+import spring_ai_enterprise.Services.RagService.RagService;
+import spring_ai_enterprise.Services.ToolsService.ToolCallingService;
+import spring_ai_enterprise.Workflow.RefundWorkflowService;
 
 @Service
 public class UnifiedChatService {
@@ -9,14 +14,35 @@ public class UnifiedChatService {
     private final AIService aiService;
     private final ConversationService conversationService;
     private final MessageClassifierService classifierService;
+    private final RagService ragService;
+    private final ToolCallingService toolCallingService;
+    private final RefundWorkflowService refundWorkflowService;
+
 
     public UnifiedChatService(
             AIService aiService,
-            ConversationService conversationService, MessageClassifierService classifierService) {
+            ConversationService conversationService, MessageClassifierService classifierService, RagService ragService, ToolCallingService toolCallingService, RefundWorkflowService refundWorkflowService) {
 
         this.aiService = aiService;
         this.conversationService = conversationService;
         this.classifierService = classifierService;
+        this.ragService = ragService;
+        this.toolCallingService = toolCallingService;
+        this.refundWorkflowService = refundWorkflowService;
+    }
+
+    private String extractAccountId(String message) {
+
+        java.util.regex.Matcher matcher =
+                java.util.regex.Pattern
+                        .compile("\\bACC\\d+\\b", java.util.regex.Pattern.CASE_INSENSITIVE)
+                        .matcher(message);
+
+        if (matcher.find()) {
+            return matcher.group().toUpperCase();
+        }
+
+        return null;
     }
 
     public UnifiedChatResponse chat(
@@ -24,9 +50,48 @@ public class UnifiedChatService {
             String message) {
 
         // 1. Verify conversation ownership
-        conversationService.getMyConversation(conversationId);
+        var conversation =
+                conversationService.getMyConversation(conversationId);
+
+
 
         // 2. Identify the route
+        // 2. Check whether this conversation is waiting for an account ID
+        var pendingWorkflow =
+                refundWorkflowService.findWorkflowWaitingForAccount(
+                        conversation.getUserId(),
+                        conversationId
+                );
+
+        if (pendingWorkflow != null) {
+
+            String accountId = extractAccountId(message);
+
+            if (accountId == null) {
+                conversationService.updateConversationActivity(conversationId);
+
+                return new UnifiedChatResponse(
+                        conversationId,
+                        "Please provide a valid account ID, for example ACC101."
+                );
+            }
+
+            var workflow = refundWorkflowService.startRefundProcess(
+                    pendingWorkflow.getWorkflowId(),
+                    accountId
+            );
+            conversationService.updateConversationActivity(conversationId);
+
+            return new UnifiedChatResponse(
+                    conversationId,
+                    "Refund verification completed. Workflow ID: "
+                            + workflow.getWorkflowId()
+                            + ". Current status: "
+                            + workflow.getState()
+            );
+        }
+
+// 3. Identify the route
         MessageRoute route = classifierService.classify(message);
 
         System.out.println("Detected Route: " + route);
@@ -37,14 +102,34 @@ public class UnifiedChatService {
             case NORMAL_CHAT ->
                     aiService.chat(conversationId, message);
 
-            case RAG ->
-                    "RAG routing is not connected yet.";
+            case RAG -> {
+                RagResponse ragResponse = ragService.askQuestion(
+                        new RagRequest(message, "bank-a")
+                );
+
+                yield ragResponse.answer();
+            }
 
             case TOOL_CALL ->
-                    "Tool calling is not connected yet.";
+                    toolCallingService.chat(conversationId, message);
 
-            case REFUND_WORKFLOW ->
-                    "Refund workflow is not connected yet.";
+            case REFUND_WORKFLOW -> {
+                var workflow = refundWorkflowService.findWorkflowWaitingForAccount(
+                        conversation.getUserId(),
+                        conversationId
+                );
+
+                if (workflow == null) {
+                    refundWorkflowService.startWorkflow(
+                            conversation.getUserId(),
+                            conversationId
+                    );
+
+                    yield "Please provide your account ID (for example, ACC101) to start the refund verification.";
+                }
+
+                yield "Please provide your account ID (for example, ACC101).";
+            }
         };
 
         // 4. Update conversation activity

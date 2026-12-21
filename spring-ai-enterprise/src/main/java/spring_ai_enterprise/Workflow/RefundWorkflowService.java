@@ -564,4 +564,19 @@ public class RefundWorkflowService {
         );
     }
 
+    public RefundWorkflow findWorkflowWaitingForAccount(
+            String userId,
+            String conversationId) {
+
+        return workflows.values()
+                .stream()
+                .filter(workflow ->
+                        workflow.getUserId().equals(userId)
+                                && workflow.getConversationId().equals(conversationId)
+                                && workflow.getState() == RefundWorkflowState.STARTED
+                                && workflow.getAccountId() == null)
+                .findFirst()
+                .orElse(null);
+    }
+
 }
