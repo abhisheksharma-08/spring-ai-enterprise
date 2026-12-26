@@ -1,4 +1,6 @@
 package spring_ai_enterprise.Services;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import spring_ai_enterprise.DTO.MessageRoute;
 import org.springframework.stereotype.Service;
 import spring_ai_enterprise.DTO.UnifiedChatResponse;
@@ -6,6 +8,7 @@ import spring_ai_enterprise.DTO.RagDTO.RagRequest;
 import spring_ai_enterprise.DTO.RagDTO.RagResponse;
 import spring_ai_enterprise.Services.RagService.RagService;
 import spring_ai_enterprise.Services.ToolsService.ToolCallingService;
+import spring_ai_enterprise.Tools.TransactionTools;
 import spring_ai_enterprise.Workflow.RefundWorkflowService;
 
 @Service
@@ -13,10 +16,13 @@ public class UnifiedChatService {
 
     private final AIService aiService;
     private final ConversationService conversationService;
-    private final MessageClassifierService classifierService;
+    private final MessageClassifierService messageClassifierService;
     private final RagService ragService;
     private final ToolCallingService toolCallingService;
     private final RefundWorkflowService refundWorkflowService;
+
+    private static final Logger log =
+            LoggerFactory.getLogger(TransactionTools.class);
 
 
     public UnifiedChatService(
@@ -25,7 +31,7 @@ public class UnifiedChatService {
 
         this.aiService = aiService;
         this.conversationService = conversationService;
-        this.classifierService = classifierService;
+        this.messageClassifierService = classifierService;
         this.ragService = ragService;
         this.toolCallingService = toolCallingService;
         this.refundWorkflowService = refundWorkflowService;
@@ -52,6 +58,8 @@ public class UnifiedChatService {
         // 1. Verify conversation ownership
         var conversation =
                 conversationService.getMyConversation(conversationId);
+
+        log.info("Message: "+ message);
 
 
 
@@ -92,7 +100,7 @@ public class UnifiedChatService {
         }
 
 // 3. Identify the route
-        MessageRoute route = classifierService.classify(message);
+        MessageRoute route = messageClassifierService.classify(message, conversationId);
 
         System.out.println("Detected Route: " + route);
 

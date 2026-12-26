@@ -1,6 +1,8 @@
+
 package spring_ai_enterprise.Services;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.session.advisor.SessionMemoryAdvisor;
 import org.springframework.stereotype.Service;
 import spring_ai_enterprise.DTO.MessageRoute;
 
@@ -15,7 +17,7 @@ public class MessageClassifierService {
 
     public record RouteDecision(MessageRoute route) {}
 
-    public MessageRoute classify(String message) {
+    public MessageRoute classify(String message, String sessionId) {
 
         RouteDecision decision = chatClient.prompt()
                 .system("""
@@ -43,6 +45,10 @@ public class MessageClassifierService {
                     Do not execute any action.
                     """)
                 .user(message)
+                .advisors(a -> a.param(
+                        SessionMemoryAdvisor.SESSION_ID_CONTEXT_KEY,
+                        sessionId
+                ))
                 .call()
                 .entity(RouteDecision.class);
 
